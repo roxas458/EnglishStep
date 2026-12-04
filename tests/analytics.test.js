@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),S=require('../web/analytics.js'),L=require('../web/learning.js');
+const today='2026-12-05',at=Date.parse(today+'T12:00:00Z'),qs=L.unitQuestions(L.units.find(u=>u.id==='hello'));
+const test=S.assessment(qs,qs.map((_,i)=>i<6),{mode:'vocab',unit:'hello',day:today,at});
+assert.equal(test.total,8);assert.equal(test.correct,6);assert.equal(test.byUnit.hello.total,8);assert.equal(S.assessment(qs,[true]),null);
+const diag=S.assessment(qs,qs.map(()=>true),{kind:'diagnostic',day:today,at});
+const rev=S.reviewEntry({again:1,hard:2,good:3,easy:4},today,at);assert.equal(rev.total,10);
+let h=[];for(const e of [test,diag,rev])h=S.append(h,e);
+let s=S.summarize(h,'7',today);assert.equal(s.accuracy,75);assert.equal(s.tests,1);assert.equal(s.total.total,8);assert.equal(s.diagnostic.correct,8);assert.equal(s.reviewTotal,10);assert.equal(s.strong[0].id,'hello');assert.equal(s.bySkill.grammar.total,0);assert.equal(S.rate(s.bySkill.grammar),null);
+assert.equal(S.summarize([], '30',today).accuracy,null);
+const g=L.unitQuestions(L.units.find(u=>u.id==='g-be'));const bad=S.assessment(g,g.map((_,i)=>i===0),{mode:'grammar',day:today,at});h=S.append(h,bad);s=S.summarize(h,'all',today);assert.equal(s.weak[0].id,'g-be');assert.equal(s.total.correct,7);assert.equal(s.total.total,13);assert.equal(s.accuracy,54);
+const old={...test,day:'2026-11-01'};assert.equal(S.filter([old,test],'30',today).length,1);assert.equal(S.filter([old,test],'all',today).length,2);
+const daily=S.daily({'2026-12-04':9,[today]:18},h,7,today);assert.equal(daily.length,7);assert.equal(daily[5].accuracy,null);assert.equal(daily[5].count,9);assert.equal(daily[6].accuracy,54);
+assert.equal(S.daily({},[],30,'2024-03-01')[28].day,'2024-02-29');
+assert.equal(S.sanitize([{...test,correct:100},null,{...test,day:'2026-02-30'}]).length,0);
+assert.equal(S.sanitize(Array.from({length:1005},()=>test)).length,1000);
+assert.deepEqual(S.prefs({period:'bad',newCards:2,reviewLimit:999}),{period:'30',history:'all',newCards:5,reviewLimit:20});
+assert.equal(S.prefs({newCards:0}).newCards,0);
+console.log('PASS: weighted accuracy, test/diagnostic/review separation, topic analysis, 7/30-day windows, leap day, history bounds and settings.');
