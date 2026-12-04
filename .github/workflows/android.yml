@@ -6,8 +6,26 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  browser:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test learning logic
+        run: |
+          node --check web/app.js
+          node tests/logic.test.js
+      - name: Package browser demo
+        run: (cd web && zip -r ../EnglishStep-browser.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnglishStep-browser
+          path: EnglishStep-browser.zip
+          if-no-files-found: error
+  build:
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -15,30 +33,30 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Test learning logic
-        run: node tests/logic.test.js
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Prepare SDK
-        run: sdkmanager "platforms;android-35" "build-tools;34.0.0"
+      - name: Inspect preinstalled Android SDK
+        run: |
+          echo "$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms"
+          ls "$ANDROID_HOME/build-tools"
       - name: Build APK
-        run: gradle :app:assembleDebug :app:lintDebug --no-daemon
-      - name: Package APK and browser demo
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Package APK
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/EnglishStep-1.0.0.apk
-          (cd web && zip -r ../dist/EnglishStep-browser.zip .)
       - uses: actions/upload-artifact@v4
         with:
           name: EnglishStep-1.0.0-APK
           path: dist/EnglishStep-1.0.0.apk
           if-no-files-found: error
+      - name: Android lint
+        run: gradle :app:lintDebug --no-daemon
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: EnglishStep-browser
-          path: dist/EnglishStep-browser.zip
-          if-no-files-found: error
+          name: Android-lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
