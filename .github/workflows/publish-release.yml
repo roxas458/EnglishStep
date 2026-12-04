@@ -1,0 +1,48 @@
+name: Publish EnglishStep 2.2.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['release/publish-2.2.0.txt']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-englishstep-2.2.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: '47424740403'
+      RELEASE_TAG: v2.2.0
+      SOURCE_SHA: '56e0cad3b7f0bb9863a67dd0b299f766d8acc6c4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source build
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .conclusion)" = success
+          test "$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq .head_sha)" = "$SOURCE_SHA"
+      - name: Download verified APK and browser archive
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          gh run download "$RUN_ID" --name EnglishStep-2.2.0-APK --dir release-assets
+          gh run download "$RUN_ID" --name EnglishStep-browser --dir release-assets
+          test -s release-assets/EnglishStep-2.2.0.apk
+          test -s release-assets/EnglishStep-browser.zip
+          python3 -c "import zipfile; z=zipfile.ZipFile('release-assets/EnglishStep-2.2.0.apk'); assert len([n for n in z.namelist() if n.startswith('assets/audio/') and n.endswith('.wav')])==1058"
+          (cd release-assets && sha256sum EnglishStep-2.2.0.apk EnglishStep-browser.zip > SHA256SUMS.txt)
+      - name: Create release without replacing existing releases
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" release-assets/EnglishStep-2.2.0.apk release-assets/EnglishStep-browser.zip release-assets/SHA256SUMS.txt --target "$SOURCE_SHA" --title "EnglishStep 2.2.0 — Final Release" --notes-file release/notes-2.2.0.md --latest
+          gh release view "$RELEASE_TAG" --json url,assets,tagName,isDraft
