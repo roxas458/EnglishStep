@@ -66,8 +66,9 @@ public final class MainActivity extends Activity {
     getWindow().getDecorView().setSystemUiVisibility(flags);
    });
   }
+  @JavascriptInterface public void stopAudio(){runOnUiThread(()->{stopPlayer();if(tts!=null)tts.stop();});}
   @JavascriptInterface public void playAsset(String path,String word) {
-   if(path==null||!path.matches("audio/(us|gb)/[0-9]{4}\\.wav")||word==null||word.length()>160)return;
+   if(path==null||!path.matches("audio/(us|gb)/[0-9]{4}\\.wav")||word==null||word.length()>2500)return;
    runOnUiThread(()->{
     stopPlayer();if(tts!=null)tts.stop();
     try(AssetFileDescriptor afd=getAssets().openFd(path)){
@@ -81,7 +82,7 @@ public final class MainActivity extends Activity {
    });
   }
   @JavascriptInterface public void speak(String word) {
-   if(word==null || word.length()>160)return;
+   if(word==null || word.length()>2500)return;
    runOnUiThread(()->{
     stopPlayer();speakFallback(word);
    });

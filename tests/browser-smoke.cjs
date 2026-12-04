@@ -33,6 +33,12 @@ const server=http.createServer((req,res)=>{const name=req.url==='/'?'index.html'
  await page.locator('#theme').click();await nav('home');await snap('12-dark');await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('englishstep.history')).length),2);
  await page.setViewportSize({width:1280,height:900});await width();await snap('13-desktop');await page.setViewportSize({width:320,height:700});await width();
+ await page.setViewportSize({width:390,height:844});await nav('course');await action('reading');await contains('Чтение и аудирование');await snap('14-reading-library');
+ await action('reading-open:r-morning');await action('reading-translation');await contains('Каждое утро');await snap('15-reading-text');
+ const story=page.waitForResponse(r=>/\/audio\/us\/\d{4}\.wav$/.test(r.url())&&r.ok());await action('reading-play');await story;await action('reading-stop');await action('reading-mode:listen');await contains('Прослушай рассказ без текста');await action('reading-start');
+ for(let i=0;i<3;i++){await action('reading-answer:0');await action('reading-next');}
+ assert.equal(typeof await page.evaluate(()=>JSON.parse(localStorage.getItem('englishstep.readingProgress'))['r-morning']),'number');await snap('16-reading-result');
+ await page.reload();await nav('course');await action('reading');await contains('Лучший результат');await width();
  assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);console.log('PASS: real Chromium UI, mobile/desktop, persistence and offline resources.');
  }finally{if(browser)await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

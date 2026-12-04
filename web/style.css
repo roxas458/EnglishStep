@@ -30,3 +30,5 @@ nav{position:sticky;bottom:0;background:var(--nav);border:1px solid var(--line);
 
 /* Release: prevent long labels from expanding the mobile layout. */
 .row>*{min-width:0}.word,.translation,.recommend-title,.dict>div:first-child{overflow-wrap:anywhere;min-width:0}.feedback{overflow-wrap:anywhere}.shell main{width:100%}button span{min-width:0}nav button{overflow:hidden}
+
+.reading-callout .secondary{margin-top:14px}.reading-art{display:block;width:100%;height:auto;border-radius:16px;max-height:180px}.reading-grid .reading-art{height:130px;object-fit:cover}.reading-grid .card-top{align-items:flex-start}.reading-grid .topic{overflow:hidden}.reading-text .reading-art{max-height:150px}.reading-passage{font-size:18px;line-height:1.85;color:var(--ink);margin:18px 0;white-space:pre-wrap}.reading-translation{padding:15px;background:var(--surface);color:var(--ink);border-radius:16px;line-height:1.7;margin-top:12px}.reading-text .row{align-items:stretch}.reading-text .row>button{font-size:13px}.reading-grid .recommend-title{min-width:0}
