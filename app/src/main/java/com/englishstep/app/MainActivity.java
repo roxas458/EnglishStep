@@ -2,6 +2,9 @@ package com.englishstep.app;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.graphics.Color;
+import android.view.View;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.webkit.*;
@@ -45,6 +48,17 @@ public final class MainActivity extends Activity {
   web.loadUrl("file:///android_asset/index.html");
  }
  private final class VoiceBridge {
+  @JavascriptInterface public void theme(boolean dark) {
+   runOnUiThread(()->{
+    int color=Color.parseColor(dark?"#101726":"#F5F6FB");
+    getWindow().setStatusBarColor(color);
+    getWindow().setNavigationBarColor(Build.VERSION.SDK_INT>=26?color:Color.parseColor("#101726"));
+    int flags=getWindow().getDecorView().getSystemUiVisibility();
+    if(Build.VERSION.SDK_INT>=23)flags=dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+    if(Build.VERSION.SDK_INT>=26)flags=dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+    getWindow().getDecorView().setSystemUiVisibility(flags);
+   });
+  }
   @JavascriptInterface public void speak(String word) {
    if(word==null || word.length()>160)return;
    runOnUiThread(()->{
