@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),A=require('../web/achievements.js'),L=require('../web/learning.js');
+const day='2026-12-05',a={'2026-11-29':4,'2026-11-30':5,'2026-12-01':7,'2026-12-03':3,'2026-12-04':5,'2026-12-05':10,'2026-12-06':99,'bad':99};
+assert.deepEqual(A.streak(a,day),{current:3,longest:3,activeDays:6});
+assert.equal(A.streak(a,'2026-12-08').current,0);assert.equal(A.streak({'2026-12-04':1},day).current,1);
+assert.equal(A.streak({'2026-02-28':1,'2026-03-01':1},'2026-03-01').current,2);
+assert.equal(A.streak({'2024-02-28':1,'2024-02-29':1,'2024-03-01':1},'2024-03-01').longest,3);
+assert.deepEqual(A.week(a,day).map(x=>x.count),[4,5,7,0,3,5,10]);
+assert.deepEqual(A.cleanActivity({'2026-02-30':3,'2026-12-05':-1,'2026-12-04':2.5},day),{});
+let goals=A.markGoal({},a,10,day);assert.equal(goals[day],10);assert.equal(A.markGoal(goals,a,20,day)[day],10);assert.deepEqual(A.markGoal({},a,15,day),{});
+const s=A.summarize({activity:a,records:{hello:8},goals,diagnostic:true,today:day});assert.equal(s.total,34);assert.equal(s.xp,108);assert.equal(s.level,2);assert.equal(s.levelXP,8);assert.equal(s.completed,1);assert.equal(s.goalDays,1);
+const earned=A.unlock({},s,day);assert.equal(earned['first-unit'],day);assert.equal(earned.goal,day);assert.equal(earned.diagnostic,day);assert(!earned['all-units']);
+assert.deepEqual(A.unlock(earned,A.summarize({today:'2026-12-07'}),'2026-12-07'),earned);
+const full=Object.fromEntries(L.units.map(u=>[u.id,u.total]));const all=A.summarize({records:full,activity:{[day]:500},goals,deck:Object.fromEntries(L.words.slice(0,10).map(w=>[w.id,{reviews:1}])),today:day});assert.equal(all.completed,40);assert.equal(all.xp,1800);assert.equal(all.level,19);assert(A.unlock({},all,day)['all-units']);assert(A.unlock({},all,day).review);
+assert.equal(A.milestones.length,16);assert.equal(new Set(A.milestones.map(m=>m[0])).size,16);
+console.log('PASS: achievement permanence, 16 milestones, XP, daily goal history, activity calendar, streak gaps, month and leap-year boundaries.');
