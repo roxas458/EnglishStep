@@ -3,8 +3,8 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../web'),out=path.resolve(__dirname,'../screenshots');
 fs.mkdirSync(out,{recursive:true});
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
-const server=http.createServer((req,res)=>{const name=req.url==='/'?'index.html':req.url.slice(1);if(!/^[a-z.]+$/.test(name)||!fs.existsSync(path.join(root,name))){res.writeHead(404);res.end();return;}res.writeHead(200,{'Content-Type':mime[path.extname(name)]||'application/octet-stream'});res.end(fs.readFileSync(path.join(root,name)));});
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.wav':'audio/wav'};
+const server=http.createServer((req,res)=>{const name=req.url==='/'?'index.html':req.url.slice(1);if(!(/^[a-z.]+$/.test(name)||/^audio\/(us|gb)\/\d{4}\.wav$/.test(name))||!fs.existsSync(path.join(root,name))){res.writeHead(404);res.end();return;}res.writeHead(200,{'Content-Type':mime[path.extname(name)]||'application/octet-stream'});res.end(fs.readFileSync(path.join(root,name)));});
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;
@@ -21,6 +21,7 @@ const server=http.createServer((req,res)=>{const name=req.url==='/'?'index.html'
  const width=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
  await page.goto(url);await contains('Продолжить обучение');await width();await snap('01-home-mobile');
  await nav('course');await contains('Все уроки');await action('lesson:hello');await action('reveal');await contains('Привет');await action('favorite:hello:0');await snap('02-flashcard');
+ const sound=page.waitForResponse(r=>/\/audio\/us\/\d{4}\.wav$/.test(r.url())&&r.ok());await action('speak-card');await sound;const phrase=page.waitForResponse(r=>/\/audio\/us\/\d{4}\.wav$/.test(r.url())&&r.ok());await action('card-example');await phrase;
  await action('unit-quiz');await snap('03-test');for(let i=0;i<8;i++){await action('answer:0');await action('advance');}await contains('правильных ответов');await snap('04-result');
  await nav('course');await action('category:grammar');await action('lesson:g-be');await contains('ПРАВИЛО');await snap('05-grammar');
  await nav('course');await action('category:dialog');await action('lesson:d-cafe');await contains('Good morning');await snap('06-dialog');

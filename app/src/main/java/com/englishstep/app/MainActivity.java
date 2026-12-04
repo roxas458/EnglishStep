@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.os.Build;
 import android.graphics.Color;
+import android.media.MediaPlayer;
+import android.content.res.AssetFileDescriptor;
 import android.view.View;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
@@ -16,6 +18,9 @@ public final class MainActivity extends Activity {
  private WebView web;
  private TextToSpeech tts;
  private boolean ready;
+ private MediaPlayer player;
+ private void stopPlayer(){if(player!=null){player.release();player=null;}}
+ private void speakFallback(String word){if(!ready||tts==null||tts.speak(word,TextToSpeech.QUEUE_FLUSH,null,"englishstep")==TextToSpeech.ERROR)Toast.makeText(this,"Озвучивание недоступно",Toast.LENGTH_SHORT).show();}
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);
   web = new WebView(this);
@@ -61,16 +66,31 @@ public final class MainActivity extends Activity {
     getWindow().getDecorView().setSystemUiVisibility(flags);
    });
   }
+  @JavascriptInterface public void playAsset(String path,String word) {
+   if(path==null||!path.matches("audio/(us|gb)/[0-9]{4}\\.wav")||word==null||word.length()>160)return;
+   runOnUiThread(()->{
+    stopPlayer();if(tts!=null)tts.stop();
+    try(AssetFileDescriptor afd=getAssets().openFd(path)){
+     MediaPlayer p=new MediaPlayer();player=p;
+     p.setDataSource(afd.getFileDescriptor(),afd.getStartOffset(),afd.getLength());
+     p.setOnCompletionListener(m->{if(player==m)stopPlayer();});
+     p.setOnErrorListener((m,w,e)->{if(player==m){stopPlayer();speakFallback(word);}return true;});
+     p.setOnPreparedListener(m->{if(player==m)m.start();});
+     p.prepareAsync();
+    }catch(Exception e){stopPlayer();speakFallback(word);}
+   });
+  }
   @JavascriptInterface public void speak(String word) {
    if(word==null || word.length()>160)return;
    runOnUiThread(()->{
-    if(!ready || tts==null || tts.speak(word,TextToSpeech.QUEUE_FLUSH,null,"englishstep")==TextToSpeech.ERROR)
-      Toast.makeText(MainActivity.this,"Офлайн-голос английского недоступен",Toast.LENGTH_SHORT).show();
+    stopPlayer();speakFallback(word);
    });
   }
  }
  @Override public void onBackPressed(){web.evaluateJavascript("window.englishStepBack ? window.englishStepBack() : false",r->{if("false".equals(r))super.onBackPressed();});}
+ @Override protected void onStop(){stopPlayer();if(tts!=null)tts.stop();super.onStop();}
  @Override protected void onDestroy(){
+  stopPlayer();
   if(tts!=null){tts.stop();tts.shutdown();tts=null;}
   if(web!=null){web.removeJavascriptInterface("AndroidVoice");web.destroy();}
   super.onDestroy();
