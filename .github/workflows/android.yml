@@ -1,0 +1,44 @@
+name: Android build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test learning logic
+        run: node tests/logic.test.js
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Prepare SDK
+        run: sdkmanager "platforms;android-35" "build-tools;34.0.0"
+      - name: Build APK
+        run: gradle :app:assembleDebug :app:lintDebug --no-daemon
+      - name: Package APK and browser demo
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/EnglishStep-1.0.0.apk
+          (cd web && zip -r ../dist/EnglishStep-browser.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnglishStep-1.0.0-APK
+          path: dist/EnglishStep-1.0.0.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnglishStep-browser
+          path: dist/EnglishStep-browser.zip
+          if-no-files-found: error

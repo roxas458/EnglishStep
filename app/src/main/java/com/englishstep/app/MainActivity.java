@@ -1,0 +1,56 @@
+package com.englishstep.app;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.webkit.*;
+import android.widget.Toast;
+import java.util.Locale;
+
+/** Hosts the same offline learning interface as the desktop browser demo. */
+public final class MainActivity extends Activity {
+ private WebView web;
+ private TextToSpeech tts;
+ private boolean ready;
+ @Override public void onCreate(Bundle state) {
+  super.onCreate(state);
+  web = new WebView(this);
+  WebSettings s=web.getSettings();
+  s.setJavaScriptEnabled(true);
+  s.setDomStorageEnabled(true);
+  s.setAllowFileAccess(false);
+  s.setAllowContentAccess(false);
+  s.setAllowFileAccessFromFileURLs(false);
+  s.setAllowUniversalAccessFromFileURLs(false);
+  s.setBlockNetworkLoads(true);
+  web.setWebViewClient(new WebViewClient(){
+   @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r){ return true; }
+   @Override public boolean shouldOverrideUrlLoading(WebView v,String url){ return true; }
+  });
+  web.addJavascriptInterface(new VoiceBridge(),"AndroidVoice");
+  setContentView(web);
+  tts=new TextToSpeech(this,status -> runOnUiThread(()->{
+   if(tts!=null && status==TextToSpeech.SUCCESS){
+    int result=tts.setLanguage(Locale.US);
+    ready=result>=TextToSpeech.LANG_AVAILABLE && tts.getVoice()!=null && !tts.getVoice().isNetworkConnectionRequired();
+    tts.setSpeechRate(0.85f);
+   }
+  }));
+  web.loadUrl("file:///android_asset/index.html");
+ }
+ private final class VoiceBridge {
+  @JavascriptInterface public void speak(String word) {
+   if(word==null || word.length()>160)return;
+   runOnUiThread(()->{
+    if(!ready || tts==null || tts.speak(word,TextToSpeech.QUEUE_FLUSH,null,"englishstep")==TextToSpeech.ERROR)
+      Toast.makeText(MainActivity.this,"Офлайн-голос английского недоступен",Toast.LENGTH_SHORT).show();
+   });
+  }
+ }
+ @Override public void onBackPressed(){web.evaluateJavascript("window.englishStepBack ? window.englishStepBack() : false",r->{if("false".equals(r))super.onBackPressed();});}
+ @Override protected void onDestroy(){
+  if(tts!=null){tts.stop();tts.shutdown();tts=null;}
+  if(web!=null){web.removeJavascriptInterface("AndroidVoice");web.destroy();}
+  super.onDestroy();
+ }
+}
