@@ -10,16 +10,16 @@ function wordQuestion(w,reverse=false,audio=false,rng=Math.random){
  const field=reverse?'en':'ru';const answer=w[field];
  const t=vocab.find(t=>t.id===w.unit);
  const options=shuffle([...new Set(t.words.map(x=>x[field]).filter(x=>x!==answer))],rng).slice(0,3);
- return {id:w.id,prompt:w[reverse?'ru':'en'],answer,options:shuffle([answer,...options],rng),reverse,audio,explanation:w.en+' — '+w.ru+' · '+w.example};
+ return {kind:'vocab',id:w.id,prompt:w[reverse?'ru':'en'],answer,options:shuffle([answer,...options],rng),reverse,audio,explanation:w.en+' — '+w.ru+' · '+w.example};
 }
 function unitQuestions(u,rng=Math.random){
  if(u.kind==='vocab')return shuffle(words.filter(w=>w.unit===u.id),rng).map((w,i)=>wordQuestion(w,i%2===1,false,rng));
- return shuffle(u.questions.map((q,i)=>({...q,id:u.id+':'+i,explanation:u.kind==='grammar'?u.rule:'Смотри перевод диалога.',options:shuffle(q.options,rng)})),rng);
+ return shuffle(u.questions.map((q,i)=>({...q,kind:u.kind,id:u.id+':'+i,explanation:u.kind==='grammar'?u.rule:'Смотри перевод диалога.',options:shuffle(q.options,rng)})),rng);
 }
 function reviewQuestions(ids,rng=Math.random){
  const valid=[...new Set(ids)].map(id=>{
   const w=words.find(w=>w.id===id);if(w)return wordQuestion(w,rng()>.5,false,rng);
-  const [key,index]=id.split(':');const u=units.find(x=>x.id===key&&x.kind!=='vocab');const q=u&&u.questions[Number(index)];return q?{...q,id,explanation:u.kind==='grammar'?u.rule:'Смотри перевод диалога.',options:shuffle(q.options,rng)}:null;
+  const [key,index]=id.split(':');const u=units.find(x=>x.id===key&&x.kind!=='vocab');const q=u&&u.questions[Number(index)];return q?{...q,kind:u.kind,id,explanation:u.kind==='grammar'?u.rule:'Смотри перевод диалога.',options:shuffle(q.options,rng)}:null;
  }).filter(Boolean);
  return shuffle(valid,rng).slice(0,20);
 }

@@ -3,6 +3,7 @@ package com.englishstep.app;
 import android.app.Activity;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.webkit.*;
 import android.widget.Toast;
 import java.util.Locale;
@@ -32,6 +33,11 @@ public final class MainActivity extends Activity {
   tts=new TextToSpeech(this,status -> runOnUiThread(()->{
    if(tts!=null && status==TextToSpeech.SUCCESS){
     int result=tts.setLanguage(Locale.US);
+    if(result>=TextToSpeech.LANG_AVAILABLE && (tts.getVoice()==null || tts.getVoice().isNetworkConnectionRequired()) && tts.getVoices()!=null){
+     for(Voice voice:tts.getVoices()){
+      if("en".equals(voice.getLocale().getLanguage()) && !voice.isNetworkConnectionRequired() && tts.setVoice(voice)==TextToSpeech.SUCCESS)break;
+     }
+    }
     ready=result>=TextToSpeech.LANG_AVAILABLE && tts.getVoice()!=null && !tts.getVoice().isNetworkConnectionRequired();
     tts.setSpeechRate(0.85f);
    }
