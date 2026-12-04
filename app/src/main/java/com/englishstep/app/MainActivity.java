@@ -19,6 +19,7 @@ public final class MainActivity extends Activity {
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);
   web = new WebView(this);
+  web.setBackgroundColor(Color.parseColor("#F5F6FB"));
   WebSettings s=web.getSettings();
   s.setJavaScriptEnabled(true);
   s.setDomStorageEnabled(true);
@@ -51,6 +52,7 @@ public final class MainActivity extends Activity {
   @JavascriptInterface public void theme(boolean dark) {
    runOnUiThread(()->{
     int color=Color.parseColor(dark?"#101726":"#F5F6FB");
+    if(web!=null)web.setBackgroundColor(color);
     getWindow().setStatusBarColor(color);
     getWindow().setNavigationBarColor(Build.VERSION.SDK_INT>=26?color:Color.parseColor("#101726"));
     int flags=getWindow().getDecorView().getSystemUiVisibility();

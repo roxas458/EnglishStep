@@ -35,8 +35,8 @@ function summarize(data,period='30',today=L.dateKey()){
  const rows=filter(data,period,today),total=tally(),bySkill=Object.fromEntries(skills.map(k=>[k,tally()])),byLevel=Object.fromEntries(levels.map(k=>[k,tally()])),byUnit={},diag=tally(),review={again:0,hard:0,good:0,easy:0},tests=rows.filter(x=>x.kind==='test');
  for(const e of rows){if(e.kind==='repetition'){for(const k of Object.keys(review))review[k]+=e.ratings[k];continue;}if(e.kind==='diagnostic'){sum(diag,e);continue;}sum(total,e);for(const [id,t] of Object.entries(e.byUnit)){const u=unitMap.get(id);sum(byUnit[id]||(byUnit[id]=tally()),t);sum(bySkill[u.kind],t);sum(byLevel[u.level],t);}}
  const topics=Object.entries(byUnit).map(([id,t])=>({id,title:unitMap.get(id).title,level:unitMap.get(id).level,...t,accuracy:rate(t)}));
- const weak=topics.filter(t=>t.total>=3&&t.accuracy<75).sort((a,b)=>a.accuracy-b.accuracy||b.total-a.total).slice(0,5);
- const strong=topics.filter(t=>t.total>=3&&t.accuracy>=75).sort((a,b)=>b.accuracy-a.accuracy||b.total-a.total).slice(0,5);
+ const weak=topics.filter(t=>t.total>=3&&t.correct*4<t.total*3).sort((a,b)=>a.accuracy-b.accuracy||b.total-a.total).slice(0,5);
+ const strong=topics.filter(t=>t.total>=3&&t.correct*4>=t.total*3).sort((a,b)=>b.accuracy-a.accuracy||b.total-a.total).slice(0,5);
  return {rows,total,accuracy:rate(total),tests:tests.length,bySkill,byLevel,weak,strong,diagnostic:diag,review,reviewTotal:Object.values(review).reduce((a,b)=>a+b,0)};
 }
 function daily(activity,data,days=7,today=L.dateKey()){

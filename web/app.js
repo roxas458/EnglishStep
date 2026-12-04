@@ -10,7 +10,7 @@ function obj(k){const v=read(k,{});return v&&typeof v==='object'&&!Array.isArray
 function arr(k){const v=read(k,[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[];}
 let deck=R.sanitize(obj('repetition')),reviewQueue=[],reviewIndex=0,reviewShown=false,reviewRatings={},reviewLevel='all';
 let settings=P.preferences(obj('preferences')),diagnosis=obj('diagnosis'),diagnosticAnswers=[];
-let records=obj('progress'),favorites=arr('favorites'),mistakes=arr('mistakes'),activity=obj('activity'),theme=read('theme','light')==='dark'?'dark':'light';
+let records=obj('progress'),favorites=[...new Set(arr('favorites').filter(id=>R.validId(id)))],mistakes=[...new Set(arr('mistakes').filter(id=>L.validQuestionId(id)))],activity=obj('activity'),theme=read('theme','light')==='dark'?'dark':'light';
 let history=S.sanitize(read('history',[])),analyticsPrefs=S.prefs(obj('analyticsPrefs')),quizOutcomes=[],historyPage=1;
 let goalHistory=A.cleanGoals(obj('goalHistory')),earned=obj('achievements');
 activity=A.cleanActivity(activity);
@@ -94,9 +94,9 @@ function test(){const q=questions[index],done=answer!==null,correct=done&&L.norm
  if(typed){body+='<form id="answerForm"><input id="typedAnswer" class="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Введи английское слово" aria-label="Твой перевод" '+(done?'disabled':'')+'><button class="primary" type="submit" '+(done?'disabled':'')+'>Проверить</button></form>';}
  else body+='<div class="options">'+q.options.map((v,i)=>btn(v,'answer:'+i,'option'+(done?(v===q.answer?' correct':v===answer?' wrong':''):''),done?'disabled':'')).join('')+'</div>';
  return back()+heading('ПРАКТИКА',session.title,'Вопрос '+(index+1)+' из '+questions.length)+progress(index+1,questions.length)+'<section class="panel"><div class="eyebrow">'+(q.audio?'ПОСЛУШАЙ':typed?'НАПИШИ ПО-АНГЛИЙСКИ':q.kind==='grammar'?'ВЫБЕРИ ФОРМУ':q.kind==='dialog'?'ОТВЕТЬ НА ВОПРОС':q.reverse?'ПЕРЕВЕДИ НА АНГЛИЙСКИЙ':'ВЫБЕРИ ПЕРЕВОД')+'</div>'+body+(done?'<div role="status" class="feedback '+(correct?'correct':'wrong')+'"><strong>'+ (correct?'✓ Правильно!':'Верный ответ: '+esc(q.answer))+'</strong><p>'+esc(q.explanation||'')+'</p></div>'+btn(index+1===questions.length?'Результат':'Следующий вопрос','advance'):'')+'</section>';}
-function start(qs,s,isTyped=false){quizOutcomes=[];if(!qs.length){notify('Нет заданий для повторения');return;}questions=qs;session=s;typed=isTyped;index=0;answer=null;reveal=false;score=0;go('quiz');}
-function respond(value){if(answer!==null||!String(value).trim())return;answer=String(value);const q=questions[index],ok=L.normalize(answer)===L.normalize(q.answer);if(ok)score++;quizOutcomes.push(ok);mistakes=L.markAnswer(mistakes,q.id,ok);write('mistakes',mistakes);saveDeck(R.fromAnswer(deck,q.id,ok));render(false);}
-function finish(){if(session.unit){const u=units.find(x=>x.id===session.unit);records[u.id]=best(record(u),score,u.total);write('progress',records);}saveHistory(S.assessment(questions,quizOutcomes,{mode:session.kind,unit:session.unit}));addActivity(questions.length);go('result');}
+function start(qs,s,isTyped=false){if(!qs.length){notify('Нет заданий для повторения');return;}quizOutcomes=[];questions=qs;session=s;typed=isTyped;index=0;answer=null;reveal=false;score=0;go('quiz');}
+function respond(value){if(screen!=='quiz'||answer!==null||typeof value!=='string'||!value.trim()||!questions[index])return;answer=String(value);const q=questions[index],ok=L.normalize(answer)===L.normalize(q.answer);if(ok)score++;quizOutcomes.push(ok);mistakes=L.markAnswer(mistakes,q.id,ok);write('mistakes',mistakes);saveDeck(R.fromAnswer(deck,q.id,ok));render(false);}
+function finish(){if(screen!=='quiz'||quizOutcomes.length!==questions.length)return;if(session.unit){const u=units.find(x=>x.id===session.unit);records[u.id]=best(record(u),score,u.total);write('progress',records);}saveHistory(S.assessment(questions,quizOutcomes,{mode:session.kind,unit:session.unit}));addActivity(questions.length);go('result');}
 function result(){const ok=passed(score,questions.length);return heading('РЕЗУЛЬТАТ',ok?'Отличная работа!':'Есть что повторить',session.title)+'<section class="panel flash"><div class="score">'+score+' / '+questions.length+'</div><p>'+Math.round(score*100/questions.length)+'% правильных ответов</p>'+progress(score,questions.length)+'<p>'+(session.unit?'Порог прохождения — 75%. Лучший результат сохранён.':'Ошибки добавлены в список повторения.')+'</p></section>'+btn('Продолжить обучение','home')+'<div class="row">'+btn('Практика','practice','secondary')+btn('Повторить тест','retry','plain')+'</div>';}
 function analyticsCard(){const s=S.summarize(history,analyticsPrefs.period);return '<section class="panel analytics-card"><div class="card-top"><span class="eyebrow">АНАЛИТИКА ОБУЧЕНИЯ</span>'+U.icon('chart')+'</div><h2>'+(s.accuracy===null?'Пока нет результатов':s.accuracy+'% правильных ответов')+'</h2><p>'+s.tests+' завершённых тестов · '+s.total.total+' ответов в выбранном периоде</p>'+btn('Подробная статистика','analytics','secondary')+'</section>';}
 function chartDays(days){const rows=S.daily(activity,history,days),max=Math.max(1,...rows.map(r=>r.count));const width=days===30?360:336,bw=width/rows.length;
@@ -128,7 +128,7 @@ function dictionary(){return heading('СЛОВАРЬ','Все слова','Пе�
 function render(scroll=true){app.dataset.screen=screen;app.innerHTML=({home,course:courseScreen,cards,theory,dialogue,quiz:test,result,progress:stats,dictionary,practice,plan:planScreen,diagnosticIntro,diagnostic:diagnosticScreen,diagnosticResult,repetition:repetitionScreen,repetitionStudy,repetitionResult,achievements:achievementsScreen,analytics:analyticsScreen,'analytics-settings':analyticsSettings}[screen]||home)();app.querySelectorAll('.meter').forEach(m=>{const percent=Math.round(Number(m.getAttribute('aria-valuenow'))*100/Number(m.getAttribute('aria-valuemax')))+'%';m.firstElementChild.style.width=percent;m.firstElementChild.style.setProperty('--bar-height',percent);});document.querySelectorAll('[data-nav]').forEach(b=>{const active=b.dataset.nav===U.navSection(screen,!!session?.unit);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});if(screen==='dictionary'){const field=document.getElementById('search');field.value=query;field.addEventListener('input',()=>{query=field.value;document.getElementById('dictRows').innerHTML=dictRows();});}if(screen==='quiz'&&typed){const form=document.getElementById('answerForm'),field=document.getElementById('typedAnswer');if(answer!==null)field.value=answer;form.addEventListener('submit',e=>{e.preventDefault();respond(field.value);});}if(scroll){window.scrollTo(0,0);app.focus?.({preventScroll:true});}}
 function go(next){screen=next;render();}
 function unitQuiz(){start(L.unitQuestions(unit),{title:unit.title,kind:unit.kind,unit:unit.id});}
-function navBack(){if(screen==='analytics-settings'){go('analytics');return;}if(screen==='analytics'){go('progress');return;}if(['cards','theory','dialogue'].includes(screen)){go('course');return;}if(screen==='achievements'){go('progress');return;}if(['repetitionStudy','repetitionResult'].includes(screen)){go('repetition');return;}if(screen==='repetition'){go('practice');return;}if(['diagnostic','diagnosticIntro','diagnosticResult'].includes(screen)){go('plan');return;}if(screen==='quiz'&&session?.unit){index=0;reveal=false;go(unit.kind==='vocab'?'cards':unit.kind==='grammar'?'theory':'dialogue');}else if(screen==='quiz'||screen==='result')go('practice');else go('home');}
+function navBack(){if(screen==='analytics-settings'){go('analytics');return;}if(screen==='analytics'){go('progress');return;}if(['cards','theory','dialogue'].includes(screen)){go('course');return;}if(screen==='achievements'){go('progress');return;}if(['repetitionStudy','repetitionResult'].includes(screen)){go('repetition');return;}if(screen==='repetition'){go('practice');return;}if(['diagnostic','diagnosticIntro','diagnosticResult'].includes(screen)){go('plan');return;}if(screen==='quiz'&&session?.unit){index=0;reveal=false;go(unit.kind==='vocab'?'cards':unit.kind==='grammar'?'theory':'dialogue');}else if(screen==='result'&&session?.unit)go('course');else if(screen==='quiz'||screen==='result')go('practice');else go('home');}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(b)go(b.dataset.nav);});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const [a,...parts]=b.dataset.action.split(':'),v=parts.join(':');switch(a){
 case 'home':case 'course':case 'practice':case 'plan':case 'repetition':case 'achievements':case 'analytics':case 'analytics-settings':go(a);break;
@@ -140,7 +140,7 @@ case 'analytics-more':historyPage++;render(false);break;
 case 'course-category':category=v;level='all';go('course');break;
 case 'review-level':reviewLevel=v;render(false);break;
 case 'repetition-start':beginRepetition();break;
-case 'repetition-reveal':reviewShown=true;render(false);break;
+case 'repetition-reveal':if(screen==='repetitionStudy'){reviewShown=true;render(false);}break;
 case 'repetition-speak':if(reviewQueue[reviewIndex])speak(reviewQueue[reviewIndex].en);break;
 case 'repetition-rate':gradeRepetition(v);break;
 case 'track-word':saveDeck(R.track(deck,v));render(false);break;
@@ -165,7 +165,7 @@ case 'line':speak(unit.lines[Number(v)][1]);break;
 case 'audio':speak(questions[index].prompt);break;
 case 'prev':if(index>0){index--;reveal=false;render();}break;
 case 'next':if(index+1===unit.total)unitQuiz();else{index++;reveal=false;render();}break;
-case 'unit-quiz':unitQuiz();break;
+case 'unit-quiz':if(unit&&['cards','theory','dialogue'].includes(screen))unitQuiz();break;
 case 'mixed':start(L.mixed(level),{title:'Быстрый тест',kind:'mixed'});break;
 case 'listen':start(L.mixed(level,true),{title:'Аудирование',kind:'listen'});break;
 case 'typing':start(L.shuffle(words.filter(w=>level==='all'||w.level===level)).slice(0,10).map(w=>L.wordQuestion(w,true)),{title:'Письменный перевод',kind:'typing'},true);break;
@@ -173,7 +173,7 @@ case 'review':start(L.reviewQuestions(mistakes),{title:'Работа над ош
 case 'fav-quiz':start(L.reviewQuestions(favorites),{title:'Избранное',kind:'favorite'});break;
 case 'answer':if(screen==='quiz'&&questions[index])respond(questions[index].options[Number(v)]);break;
 case 'advance':if(screen!=='quiz'||answer===null)break;if(index+1===questions.length)finish();else{index++;answer=null;reveal=false;render();}break;
-case 'retry':if(session.unit)unitQuiz();else start(L.shuffle(questions.map(q=>({...q,options:L.shuffle(q.options)}))),session,typed);break;
+case 'retry':if(screen!=='result'||!session)break;if(session.unit)unitQuiz();else start(L.shuffle(questions.map(q=>({...q,options:L.shuffle(q.options)}))),session,typed);break;
 }});
 window.englishStepBack=()=>{if(screen==='home')return false;navBack();return true;};
 applyTheme();syncAchievements();render();

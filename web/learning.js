@@ -16,8 +16,9 @@ function unitQuestions(u,rng=Math.random){
  if(u.kind==='vocab')return shuffle(words.filter(w=>w.unit===u.id),rng).map((w,i)=>wordQuestion(w,i%2===1,false,rng));
  return shuffle(u.questions.map((q,i)=>({...q,kind:u.kind,id:u.id+':'+i,explanation:u.kind==='grammar'?u.rule:'Смотри перевод диалога.',options:shuffle(q.options,rng)})),rng);
 }
+function validQuestionId(id){if(typeof id!=='string'||!/^[-\w]+:(0|[1-9]\d*)$/.test(id))return false;const [key,i]=id.split(':');const u=units.find(x=>x.id===key);return !!u&&Number(i)<u.total;}
 function reviewQuestions(ids,rng=Math.random){
- const valid=[...new Set(ids)].map(id=>{
+ const valid=[...new Set(ids)].filter(validQuestionId).map(id=>{
   const w=words.find(w=>w.id===id);if(w)return wordQuestion(w,rng()>.5,false,rng);
   const [key,index]=id.split(':');const u=units.find(x=>x.id===key&&x.kind!=='vocab');const q=u&&u.questions[Number(index)];return q?{...q,kind:u.kind,id,explanation:u.kind==='grammar'?u.rule:'Смотри перевод диалога.',options:shuffle(q.options,rng)}:null;
  }).filter(Boolean);
@@ -27,6 +28,6 @@ function mixed(level,audio=false,rng=Math.random){return shuffle(words.filter(w=
 function dateKey(d=new Date()){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 function normalize(s){return String(s).trim().replace(/\s+/g,' ').toLocaleLowerCase();}
 function markAnswer(mistakes,id,correct){const set=new Set(mistakes);if(correct)set.delete(id);else set.add(id);return [...set];}
-const api={vocab,grammar,dialogs,units,words,shuffle,passed,best,wordQuestion,unitQuestions,reviewQuestions,mixed,dateKey,normalize,markAnswer};
+const api={vocab,grammar,dialogs,units,words,shuffle,passed,best,wordQuestion,unitQuestions,reviewQuestions,mixed,dateKey,normalize,markAnswer,validQuestionId};
 if(typeof module!=='undefined')module.exports=api;else root.EnglishLearning=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

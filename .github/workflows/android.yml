@@ -1,6 +1,9 @@
 name: Android build
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['release/2.0.0.txt']
 permissions:
   contents: read
 jobs:
@@ -27,6 +30,7 @@ jobs:
           node tests/ui.test.js
           node --check web/analytics.js
           node tests/analytics.test.js
+          node tests/release.test.js
       - name: Package browser demo
         run: (cd web && zip -r ../EnglishStep-browser.zip .)
       - uses: actions/upload-artifact@v4
@@ -34,6 +38,24 @@ jobs:
           name: EnglishStep-browser
           path: EnglishStep-browser.zip
           if-no-files-found: error
+  visual-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test driver
+        run: npm install --no-save --no-package-lock playwright-core@1.51.1
+      - name: Real browser regression
+        run: CHROME_BIN="$(command -v google-chrome || command -v chromium)" node tests/browser-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EnglishStep-2.0.0-screenshots
+          path: screenshots/
+          if-no-files-found: ignore
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -56,11 +78,11 @@ jobs:
       - name: Package APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/EnglishStep-1.6.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/EnglishStep-2.0.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: EnglishStep-1.6.0-APK
-          path: dist/EnglishStep-1.6.0.apk
+          name: EnglishStep-2.0.0-APK
+          path: dist/EnglishStep-2.0.0.apk
           if-no-files-found: error
       - name: Android lint
         run: gradle :app:lintDebug --no-daemon

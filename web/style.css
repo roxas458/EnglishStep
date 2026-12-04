@@ -27,3 +27,6 @@ nav{position:sticky;bottom:0;background:var(--nav);border:1px solid var(--line);
 @media(prefers-reduced-motion:no-preference){main[data-screen]{animation:screen-in .19s ease-out}@keyframes screen-in{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .analytics-card h2{margin:8px 0}.analytics-card .secondary{margin-top:12px}.analytics-card .ui-icon{color:var(--accent)}.analytics-chart{width:100%;display:block;color:var(--accent);margin:14px 0}.analytics-tally{padding:12px 0;border-bottom:1px solid var(--line)}.analytics-tally:last-child{border:0}.analytics-tally strong{color:var(--accent)}main[data-screen=analytics] .compact .secondary{margin-top:10px}main[data-screen=analytics-settings] .panel h3{margin-top:16px}main[data-screen=analytics-settings] .panel h3:first-child{margin-top:0}
+
+/* Release: prevent long labels from expanding the mobile layout. */
+.row>*{min-width:0}.word,.translation,.recommend-title,.dict>div:first-child{overflow-wrap:anywhere;min-width:0}.feedback{overflow-wrap:anywhere}.shell main{width:100%}button span{min-width:0}nav button{overflow:hidden}
