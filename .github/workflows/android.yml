@@ -16,7 +16,9 @@ jobs:
           node --check web/app.js
           node --check web/learning.js
           node --check web/course.js
+          node --check web/personal.js
           node tests/logic.test.js
+          node tests/personal.test.js
       - name: Package browser demo
         run: (cd web && zip -r ../EnglishStep-browser.zip .)
       - uses: actions/upload-artifact@v4
@@ -46,11 +48,11 @@ jobs:
       - name: Package APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/EnglishStep-1.1.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/EnglishStep-1.2.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: EnglishStep-1.1.0-APK
-          path: dist/EnglishStep-1.1.0.apk
+          name: EnglishStep-1.2.0-APK
+          path: dist/EnglishStep-1.2.0.apk
           if-no-files-found: error
       - name: Android lint
         run: gradle :app:lintDebug --no-daemon
